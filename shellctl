@@ -1,0 +1,4 @@
+#!/bin/sh
+# shellctl wrapper - runs the Lua controller for the custom-bar configuration.
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
+exec lua "$DIR/controller/shellctl.lua" "$@"

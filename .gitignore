@@ -1,0 +1,9 @@
+# Local backups and logs
+*.bak
+*.bak-*
+*.log
+
+# Runtime / generated artifacts (live outside the repo normally)
+runtime.json
+__pycache__/
+.DS_Store
