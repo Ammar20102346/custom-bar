@@ -11,15 +11,12 @@ It is a completely standalone Quickshell configuration:
 - Installing or removing it does not modify or delete any other shell or
   existing user configuration.
 
-Location: `~/.config/quickshell/custom-bar/`
-Repository: <https://github.com/Ammar20102346/custom-bar>
-
 ---
 
 ## Quick start: download, install, autostart
 
-> Target setup: **Arch Linux + Hyprland 0.57+ (Lua config `~/.config/hypr/hyprland.lua`)**
-> with Quickshell (`qs`).
+> Designed for **Hyprland** (Lua config recommended) with **Quickshell (`qs`)**.
+> Package commands below use Arch Linux names.
 
 ### 1. Install dependencies
 
@@ -178,22 +175,20 @@ Runtime files (not in the config directory):
 
 ## 2. Dependencies
 
-Everything below was already installed on the inspected system; **no packages
-were installed and no services were changed**. `custom-bar` degrades gracefully
-when an optional tool is missing.
+`custom-bar` degrades gracefully when an optional tool is missing.
 
 | Area | Needed | Notes |
 | --- | --- | --- |
-| Shell runtime | `quickshell` / `qs` (tested 0.3.2), `lua` 5.4+ (5.5 used, dependency-free controller) | |
-| Compositor | Hyprland (tested 0.57.2 with Lua config `hyprland.lua`) | legacy dispatcher fallback included |
-| Wallpaper | `awww`, `awww-daemon` (0.12.1) | |
+| Shell runtime | `quickshell` / `qs`, `lua` 5.4+ (dependency-free controller) | |
+| Compositor | Hyprland (Lua config supported) | legacy dispatcher fallback included |
+| Wallpaper | `awww`, `awww-daemon` | |
 | Palette | `wal` from `python-pywal16` (supports `-n`) | |
 | Thumbnails | ImageMagick `magick` or `convert` | optional; falls back to original images |
 | Audio | PipeWire + WirePlumber | native Quickshell PipeWire service |
 | Brightness | `brightnessctl` and/or `ddcutil` | auto-detected; unavailable state otherwise |
 | Bluetooth | `bluez`, `bluez-utils`, running `bluetooth.service` | native Quickshell Bluetooth (BlueZ D-Bus) |
 | Network | running `NetworkManager.service`; `nmcli` for IP display | native Quickshell Networking (NetworkManager D-Bus) |
-| Fonts | a Nerd Font (tested `JetBrainsMono Nerd Font`), `Noto Sans`, `Noto Sans Arabic` + other Noto fonts (CJK, emoji, …) | fallback handled by fontconfig/Qt |
+| Fonts | a Nerd Font (e.g. `JetBrainsMono Nerd Font`), `Noto Sans`, `Noto Sans Arabic` + other Noto fonts (CJK, emoji, …) | fallback handled by fontconfig/Qt |
 | Misc | `hyprctl`, `bash`/`sh`, `find`, `readlink`, `stat` (coreutils/findutils) | |
 | Clipboard (optional) | `clipvault` CLI + daemon (`clipvault list/copy`) | powers the SUPER+X clipboard-history popup; shows a clear error if missing |
 
@@ -708,9 +703,7 @@ hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clip
   the menu; outside click, Escape, or clicking the same icon again closes it;
   clicking another tray icon while a menu is open switches directly to that
   item's menu. clipvault's "Open clipboard" entry opens the custom-bar
-  clipboard popup directly. Verified with real SNI apps (Steam menu with
-  separators/items and clipvault menu including a submenu) and the tooltip was
-  verified on hover.
+  clipboard popup directly.
 
 ### Clipboard history (SUPER+X / clipvault)
 - `services/Clipvault.qml` talks to the user's `clipvault` CLI
@@ -751,8 +744,8 @@ hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clip
     hwmon for other GPUs; degrades to “GPU unavailable”).
   - **Memory** — RAM used/total with percentage bar; swap used/total.
   - **Storage** — real mounted `/dev/*` filesystems ≥ 1 GiB from `df -PT -B1`
-    (root and extra drives such as `/mnt/games`) with used/total/percentage
-    bars; shows the NVMe temperature from hwmon in the subtitle when present.
+    (e.g. root and extra drives) with used/total/percentage bars; shows the
+    drive temperature from hwmon in the subtitle when available.
 - Each card has its own palette hue (CPU `hue4`, GPU `hue5`, memory `hue2`,
   storage `hue3`), custom vector icons (chip, GPU card, RAM stick, drive), and
   smooth animated bars; temperatures turn warning/error colours when hot.
@@ -775,8 +768,8 @@ hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clip
   - Restart: `systemctl reboot`
   - Shutdown: `systemctl poweroff`
   - Log out: detected at build time by `shellctl`:
-    - Hyprland 0.57 Lua mode (`hyprctl repl` reports `hl.dsp.exit` as a
-      function) → `hyprctl dispatch 'hl.dsp.exit()'` (current setup).
+    - Hyprland Lua mode (`hyprctl repl` reports `hl.dsp.exit` as a
+      function) → `hyprctl dispatch 'hl.dsp.exit()'`.
     - otherwise `hyprshutdown` if installed; else legacy
       `hyprctl dispatch exit`.
 - No `sudo` is required: systemctl goes through logind/polkit
@@ -801,8 +794,8 @@ hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clip
     action is running.
 - Keyboard: `Up`/`Down` move the focus ring between the three actions, `Enter`
   opens the confirmation, `Enter` again confirms, `Esc` goes back / closes.
-- The command stored for this machine is recorded in `runtime.json`
-  (`session.logout_kind = "hyprland-lua"`).
+- The detected logout command method is recorded in `runtime.json` as
+  `session.logout_kind`.
 
 ---
 
@@ -829,7 +822,7 @@ hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clip
   the cached thumbnail once the background generator finishes; there is no
   blocking spinner state. The background queue defers starting the next
   thumbnail after the previous process exits (`Qt.callLater`) and drains all
-  images reliably (verified 27/27 generated, then cached).
+  images reliably.
 - **Selecting a wallpaper closes the selector first:** applying (double-click,
   Enter, or “Set wallpaper”) dismisses the selector immediately; the wallpaper
   pipeline starts ~220 ms later so the UI exit animation finishes before awww
@@ -854,12 +847,10 @@ hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clip
    `general:col.active_border` / `inactive_border` from `~/.cache/wal/colors.lua`
    recolour the window borders immediately with the new palette.
 
-Pywal also regenerates its normal template outputs on every run (e.g.
-`~/.cache/wal/colors-kitty.conf` included by kitty and the user's custom
-`colors.lua` read by `hyprland.lua` via `wal` templates), so terminal/application
-colours follow the same palette. The pipeline reloads Hyprland right after Pywal,
-so window borders follow the wallpaper live instead of keeping the palette from
-the last Hyprland startup/manual reload. `custom-bar` only invokes `awww` and
+Pywal also regenerates its normal template outputs on every run, so
+terminal/application colours that source Pywal templates follow the same
+palette. The pipeline reloads Hyprland right after Pywal so window borders
+follow the wallpaper live as well. `custom-bar` only invokes `awww` and
 `Pywal` for wallpapers and colours.
 
 ### Palette mapping (`services/Colors.qml`)
@@ -950,14 +941,9 @@ All semantic colours animate with `ColorAnimation` using
 - **Data:** `components/Hijri.js` contains a generated table of Julian Day
   Numbers for the first day of each Hijri month from **1400 AH to 1506 AH**
   (and a sentinel for 1507-01), generated from ICU data via Node's
-  `Intl.DateTimeFormat('en-u-ca-islamic-umalqura')` on 2026-12-28.
-- **Verification performed:**
-  - every month length in the table is 29 or 30 days;
-  - round-trip for all 1284 months (month start JDN → Hijri = day 1 of that
-    month);
-  - known dates: 2024-03-11 → 1 Ramadan 1445; 2025-03-01 → 1 Ramadan 1446;
-    2025-06-26 → 1 Muharram 1447; 2026-06-16 → 1 Muharram 1448;
-    2026-12-28 → 19 Rajab 1448 AH.
+  `Intl.DateTimeFormat('en-u-ca-islamic-umalqura')`.
+- **Checks:** every month length in the table is 29 or 30 days, and all 1284
+  months round-trip correctly (month start JDN → Hijri = day 1 of that month).
 - **Adjustment:** `clock.hijri_day_adjustment` (-2…+2) shifts the JDN before
   conversion, affecting the today highlight and displayed dates; the footer
   shows when an adjustment is active.
@@ -996,9 +982,9 @@ ddcutil -d 1 setvcp 10 50           # manual test
 ```
 
 - **DDC/CI permissions:** your user needs read/write access to the i2c device.
-  This setup already grants access (udev rule or ACL). Otherwise add a udev
-  rule for `i2c-dev` (e.g. group `i2c` and add your user to it), reload udev,
-  and replug/re-login. `ddcutil` needs `i2c-dev` loaded.
+  If it does not have access, add a udev rule for `i2c-dev` (e.g. group `i2c`
+  and add your user to it), reload udev, and replug/re-login. `ddcutil` needs
+  `i2c-dev` loaded.
 - **Monitor setting:** enable “DDC/CI” in the monitor's OSD menu; some monitors
   need it enabled for VCP 10 (and sometimes VCP 0x10 sleep settings can
   interfere).
@@ -1015,8 +1001,8 @@ ddcutil -d 1 setvcp 10 50           # manual test
 ## 13. Bluetooth & NetworkManager requirements
 
 ### Bluetooth
-- `bluetooth.service` running (it is), adapter not rfkill-blocked
-  (`rfkill list bluetooth`), BlueZ ≥ 5.4x (tested 5.88).
+- `bluetooth.service` running, adapter not rfkill-blocked
+  (`rfkill list bluetooth`), and BlueZ with its system D-Bus service available.
 - Quickshell's native Bluetooth plugin talks to BlueZ over the system D-Bus
   (`org.bluez`); no `bluetoothctl` parsing is used by the shell.
 - Pairing needs a BlueZ agent; Quickshell registers pairing support used by
@@ -1024,9 +1010,8 @@ ddcutil -d 1 setvcp 10 50           # manual test
   **Scan**, then **Pair** in the Nearby Devices list. Some devices require
   confirming a passkey/agent prompt.
 - Connecting to a paired device that is off/out of range shows
-  `Connecting…` then `Could not connect to the device` with **Retry**
-  (verified with `br-connection-page-timeout`). Battery percentage is shown
-  when BlueZ exposes it (verified connected state showed `50%`).
+  `Connecting…` then `Could not connect to the device` with **Retry**.
+  Battery percentage is shown when BlueZ exposes it.
 - Power toggle writes the adapter's `Powered` property; blocked/disabled states
   disable the switch and explain why.
 
@@ -1067,47 +1052,19 @@ ddcutil -d 1 setvcp 10 50           # manual test
 
 ## 15. Validation and limitations
 
-- `scripts/validate.sh` runs repeatable static checks: Lua syntax for
-  `config.lua` and every controller module (`luac -p`), `shellctl check`,
-  sandboxed `shellctl build`, JSON round-trip, shortcut parser cases, Hyprland
-  autostart helper idempotency, Umm al-Qura Hijri table checks, the
-  `services/sysinfo.sh` snapshot, and palette sanity when
-  `~/.cache/wal/colors.json` exists.
+- `scripts/validate.sh` runs static checks: Lua syntax for `config.lua` and
+  every controller module (`luac -p`), `shellctl check`, sandboxed
+  `shellctl build`, JSON round-trip, shortcut parser cases, Hyprland autostart
+  helper idempotency, Umm al-Qura Hijri table checks, the `services/sysinfo.sh`
+  snapshot, and palette sanity when `~/.cache/wal/colors.json` exists.
 - `shellctl check/build/reload` validate `config.lua` before writing:
   type/range/enum errors, unknown keys and syntax errors are reported with
   paths; `runtime.json` and the running shell are left untouched on errors.
-- The bar and its panels were exercised on Hyprland 0.57.2 with Quickshell
-  0.3.2 in all four bar orientations, on left/right/top/bottom edges, across
-  multiple Pywal palettes, and in an isolated nested-Hyprland session for
-  destructive/pointer/keyboard tests.
-- Verified interaction flows: hover popouts (open/switch/auto-close, mouse
-  entering the panel), click-to-pin, Escape/outside-click closing, session
-  drawer pull-to-open and confirmation UI (without executing restart/shutdown/
-  logout), wallpaper selector grid/search/keyboard/Esc and apply pipeline
-  (`awww` + `wal -n` + live palette refresh), setup wizard folder chooser and
-  shortcut conflict detection with safe `config.lua`/`hyprland.lua` updates,
-  system monitor live CPU/GPU/RAM/storage/temperature readings, and Hyprland
-  autostart block creation/idempotency while preserving existing config lines.
 - Hardware-dependent services degrade gracefully: unavailable brightness,
   absent Bluetooth adapter, disconnected Wi-Fi, or a missing `nvidia-smi` show
   clear states/messages instead of fake controls.
-- The system tray was verified with live StatusNotifierItem apps registered on
-  the session bus (Steam and clipvault): icons rendered below the center
-  system-monitor button, hovering highlighted them and showed the hover
-  tooltip, DBusMenu context menus opened on the anchored popout (including item
-  lists, separators and submenu entries), and Escape/outside click closed them.
-- The clipboard-history popup was verified in a nested Hyprland session with
-  the real clipvault daemon: list loaded with image thumbnails and text
-  previews, local search filtered Arabic/English text and `#id`, Escape cleared
-  search then closed the modal, Enter copied the selected item via `clipvault
-  copy` and closed the popup, and `shellctl toggle-clipboard` / the `clipboard`
-  IPC target toggled it.
-- Sandbox tests use isolated `XDG_CONFIG_HOME`/`XDG_STATE_HOME`/`XDG_CACHE_HOME`
-  and a nested compositor where needed; they never touch the user's real
-  wallpaper/Pywal palette.
-- Destructive session buttons (restart/shutdown/log out) were not executed
-  during validation (only their confirmation UI and detected commands were
-  checked).
+- Destructive session actions (restart/shutdown/log out) are always shown
+  behind a confirmation dialog and are never run automatically.
 
 ## 16. Troubleshooting
 
