@@ -85,11 +85,11 @@ end
 local function read()
   local f = assert(io.open(tmp, "r")); local s = f:read("*a"); f:close(); return s
 end
-write('hl.exec_cmd("qs -c caelestia -n -d")\n')
+write('hl.exec_cmd("qs -c other-shell -n -d")\n')
 local r = hypr.ensure_autostart(tmp, {})
-assert(r.ok and r.changed and r.disabled_caelestia == 1, tostring(r.error))
+assert(r.ok and r.changed, tostring(r.error))
 local body = read()
-assert(body:find("disabled Caelestia autostart", 1, true), "caelestia line should be disabled")
+assert(body:find('qs -c other-shell -n -d', 1, true), "existing config line should be preserved")
 assert(body:find("qs -c custom-bar -n -d", 1, true), "custom-bar autostart missing")
 local r2 = hypr.ensure_autostart(tmp, {})
 assert(r2.ok and not r2.changed, "autostart is not idempotent")

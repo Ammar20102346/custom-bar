@@ -2,7 +2,7 @@
 # custom-bar installer for Arch Linux + Hyprland (Quickshell + Lua).
 # Copies the project into ~/.config/quickshell/custom-bar (preserving an
 # existing config.lua), validates it, builds runtime.json, and configures
-# Hyprland login autostart (replacing an active Caelestia autostart line).
+# Hyprland login autostart configuration.
 set -euo pipefail
 
 usage() {
@@ -11,7 +11,7 @@ Usage: ./install.sh [--no-autostart]
 
 Installs custom-bar into ${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/custom-bar,
 validates config.lua, builds runtime.json, and configures Hyprland autostart so
-`qs -c custom-bar -n -d` starts on login instead of Caelestia.
+`qs -c custom-bar -n -d` starts on login.
 
 Options:
   --no-autostart   Do not touch ~/.config/hypr/hyprland.lua (or .conf)
@@ -115,8 +115,6 @@ ensure_classic_autostart() {
     local backup
     backup="$conf.bak-custom-bar-$(date +%Y%m%d-%H%M%S)"
     cp -a "$conf" "$backup"
-    # Disable an active Caelestia autostart line, if present.
-    sed -i -E 's/^([[:space:]]*)(exec(-once)?[[:space:]]*=.*qs[[:space:]]+-c[[:space:]]+caelestia.*)$/\1# [custom-bar] disabled Caelestia autostart: \2/' "$conf"
     if ! grep -q '^# >>> custom-bar autostart (managed) >>>' "$conf"; then
         printf '\n# >>> custom-bar autostart (managed) >>>\nexec-once = qs -c custom-bar -n -d\n# <<< custom-bar autostart <<<\n' >> "$conf"
     fi
@@ -128,22 +126,18 @@ ensure_classic_autostart() {
 
 if [ "$NO_AUTOSTART" -eq 0 ]; then
     if [ -f "$HYPR_DIR/hyprland.lua" ]; then
-        say "Configuring Hyprland autostart (hyprland.lua) to start custom-bar instead of Caelestia"
+        say "Configuring Hyprland autostart (hyprland.lua)"
         if ! "$TARGET/shellctl" autostart; then
             warn "could not update $HYPR_DIR/hyprland.lua automatically; add 'qs -c custom-bar -n -d' to hl.on(\"hyprland.start\", ...) manually."
         fi
     elif [ -f "$HYPR_DIR/hyprland.conf" ]; then
-        say "Configuring Hyprland autostart (hyprland.conf) to start custom-bar instead of Caelestia"
+        say "Configuring Hyprland autostart (hyprland.conf)"
         ensure_classic_autostart
     else
         warn "No Hyprland config found in $HYPR_DIR; add 'qs -c custom-bar -n -d' to your compositor autostart manually."
     fi
 else
     say "Skipping Hyprland autostart (--no-autostart)"
-fi
-
-if command -v qs >/dev/null 2>&1 && qs list --all 2>/dev/null | grep -qi 'caelestia'; then
-    warn "Caelestia is still running; stop it with: qs kill -c caelestia"
 fi
 
 cat <<EOF

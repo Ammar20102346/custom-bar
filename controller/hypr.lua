@@ -401,8 +401,7 @@ function M.ensure_include(hyprland_path, bindings_path, opts)
 end
 
 --- Idempotently configure automatic startup for custom-bar in
---- ~/.config/hypr/hyprland.lua. If an active Caelestia autostart line exists
---- it is commented out, and a guarded managed block is appended unless a
+--- ~/.config/hypr/hyprland.lua. A guarded managed block is appended unless a
 --- custom-bar autostart call is already present.
 --- opts.dry_run: compute result without writing.
 local AUTOSTART_BEGIN = "-- >>> custom-bar autostart (managed) >>>"
@@ -424,7 +423,7 @@ end
 
 function M.ensure_autostart(hyprland_path, opts)
     opts = opts or {}
-    local res = { ok = false, changed = false, disabled_caelestia = 0, already = false, backup = nil }
+    local res = { ok = false, changed = false, already = false, backup = nil }
     if not util.is_file(hyprland_path) then
         res.error = "Hyprland configuration not found at " .. hyprland_path
         return res
@@ -437,18 +436,11 @@ function M.ensure_autostart(hyprland_path, opts)
 
     local lines = {}
     local has_custom = false
-    local disabled = 0
     for line in (content .. "\n"):gmatch("(.-)\n") do
-        local out_line = line
-        local active = is_active_line(out_line)
-        if active and out_line:find("qs %-c custom%-bar") then
+        if is_active_line(line) and line:find("qs %-c custom%-bar") then
             has_custom = true
         end
-        if active and out_line:find("hl%.exec_cmd") and out_line:find("qs %-c caelestia") then
-            out_line = out_line:gsub("^(%s*)", "%1-- [custom-bar] disabled Caelestia autostart: ")
-            disabled = disabled + 1
-        end
-        lines[#lines + 1] = out_line
+        lines[#lines + 1] = line
     end
     local updated = table.concat(lines, "\n")
 
@@ -470,19 +462,12 @@ function M.ensure_autostart(hyprland_path, opts)
         updated = updated .. sep .. autostart_block() .. "\n"
         has_custom = true
     end
-    -- Normalise trailing newline added by line splitting only if we edited.
+    if updated ~= content and updated:sub(-1) ~= "\n" then updated = updated .. "\n" end
     if updated == content then
         res.ok = true
         res.already = has_custom
         return res
     end
-    if updated:sub(-1) ~= "\n" then updated = updated .. "\n" end
-    if updated == content then
-        res.ok = true
-        res.already = has_custom
-        return res
-    end
-    res.disabled_caelestia = disabled
     if opts.dry_run then
         res.ok = true
         res.changed = true

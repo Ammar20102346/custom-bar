@@ -161,7 +161,7 @@ SETUP
                                 Validate + persist wizard choices; update managed Hyprland binding
   autostart [--no-reload] [--json]
                                 Start custom-bar on Hyprland login (hyprland.lua):
-                                disables a Caelestia autostart line and adds a managed block
+                                adds a guarded managed autostart block
   shortcut-check "SUPER + ALT + W" [--json]
                                 Validate a shortcut and check Hyprland bind conflicts
   check-dir PATH [--recursive true|false] [--json]
@@ -428,9 +428,6 @@ commands["autostart"] = function(a)
         die(tostring(res.error or "Could not configure autostart"), 1)
     end
     if res.changed then
-        if res.disabled_caelestia and res.disabled_caelestia > 0 then
-            print("Disabled " .. tostring(res.disabled_caelestia) .. " Caelestia autostart line(s) in " .. paths.hyprland_lua)
-        end
         print("Autostart configured: Hyprland will start `qs -c custom-bar -n -d` on login.")
         if res.backup then print("  backup: " .. tostring(res.backup)) end
         if res.reloaded then print("  hyprctl reload: ok") end

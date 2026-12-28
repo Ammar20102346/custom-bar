@@ -8,8 +8,8 @@ import qs.components
 import qs.services
 import "../../components/Icons.js" as Icons
 
-// Clipboard history popup (custom-bar replacement for clipvault's Caelestia UI,
-// opened with SUPER+X / `shellctl toggle-clipboard` / `qs ... ipc call clipboard toggle`).
+// Standalone clipboard history popup opened with SUPER+X /
+// `shellctl toggle-clipboard` / `qs ... ipc call clipboard toggle`.
 PanelWindow {
     id: win
 

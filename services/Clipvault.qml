@@ -6,8 +6,8 @@ import Quickshell
 import Quickshell.Io
 
 // Clipboard history backend for the custom-bar clipboard popout (SUPER+X).
-// Talks to the user's clipvault CLI (clipvault list/copy); no shell-specific
-// Caelestia dependency.
+// Talks to the user's clipvault CLI (clipvault list/copy) directly, so the
+// popup works standalone without any external shell integration.
 Singleton {
     id: root
 

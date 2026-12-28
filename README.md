@@ -3,14 +3,13 @@
 A custom, minimal, animated floating bar for **Hyprland + Quickshell**, with an
 external **Lua configuration/controller layer**.
 
-It is a completely independent Quickshell configuration:
+It is a completely standalone Quickshell configuration:
 
-- It does **not** depend on Caelestia CLI, IPC, services, themes or shell files.
-- It is **not** a Waybar project and does not read Waybar, Caelestia or Matugen
-  colours.
+- Everything it needs is listed in the dependencies section below — no external
+  desktop shell, CLI, service, theme or colour generator is required.
 - Its palette comes only from Pywal (`~/.cache/wal/colors.json`).
-- It can run alongside an existing Caelestia/Waybar setup for testing, and has
-  an opt-in migration path (nothing existing is stopped or removed).
+- Installing or removing it does not modify or delete any other shell or
+  existing user configuration.
 
 Location: `~/.config/quickshell/custom-bar/`
 Repository: <https://github.com/Ammar20102346/custom-bar>
@@ -33,9 +32,9 @@ sudo pacman -S --needed lua awww python-pywal16 imagemagick hyprlock \
 yay -S quickshell-git
 ```
 
-Optional: `matugen` is not needed; colours come only from Pywal
-(`~/.cache/wal/colors.json`). Bluetooth and NetworkManager need their services
-running (`systemctl enable --now bluetooth NetworkManager`).
+Colours come only from Pywal (`~/.cache/wal/colors.json`). Bluetooth and
+NetworkManager need their services running
+(`systemctl enable --now bluetooth NetworkManager`).
 
 ### 2. Download and install
 
@@ -55,7 +54,6 @@ cd custom-bar
    - in `~/.config/hypr/hyprland.lua`, it detects an existing custom-bar
      autostart or adds a guarded managed block calling
      `hl.exec_cmd("qs -c custom-bar -n -d")` on `hyprland.start`;
-   - an active Caelestia autostart line is commented out automatically;
    - classic `hyprland.conf` gets `exec-once = qs -c custom-bar -n -d` instead
      (with a timestamped backup of the config before editing).
 4. Prints the next steps. Use `./install.sh --no-autostart` if you only want to
@@ -70,16 +68,9 @@ writes the managed Hyprland binding + blur layer rule):
 ~/.config/quickshell/custom-bar/shellctl setup
 ```
 
-On the next Hyprland login the bar starts automatically instead of Caelestia.
-To stop a still-running Caelestia shell now:
-
-```sh
-qs kill -c caelestia
-```
-
-No Caelestia packages/configuration are removed; you can switch back at any
-time (see section 6). Re-running `shellctl setup` later lets you change the
-wallpaper folder or shortcut.
+On the next Hyprland login the bar starts automatically. To start it right
+away without logging out, run the `shellctl start` command above. Re-running
+`shellctl setup` later lets you change the wallpaper folder or shortcut.
 
 ### 3. Useful commands
 
@@ -277,7 +268,7 @@ cd ~/.config/quickshell/custom-bar
 | `start` / `stop` | Start (`qs -c custom-bar -n -d`, single instance) / stop **only** the `custom-bar` instance (`qs kill -c custom-bar`). |
 | `status [--json]` | Config validity, shell instance, setup needs, last wallpaper, palette, managed binding. |
 | `setup` | Open the setup wizard (starts the shell if needed). |
-| `autostart [--no-reload] [--json]` | Idempotently configure login autostart in `~/.config/hypr/hyprland.lua` (`qs -c custom-bar -n -d`), disabling an active Caelestia autostart line; backups + Hyprland config verification before writing. |
+| `autostart [--no-reload] [--json]` | Idempotently configure login autostart in `~/.config/hypr/hyprland.lua` (`qs -c custom-bar -n -d`); backups + Hyprland config verification before writing. |
 | `setup-save --dir PATH --shortcut "SUPER + ALT + W" [--recursive true\|false] [--no-reload] [--no-ipc] [--json]` | Validate + persist wizard choices and managed Hyprland binding. |
 | `shortcut-check "SUPER + W" [--json]` | Validate a shortcut and check Hyprland conflicts; prints suggestions. |
 | `check-dir PATH [--recursive true\|false] [--json]` | Validate a wallpaper folder and count supported images. |
@@ -400,7 +391,7 @@ in the error colour (unless reduced motion).
 
 ---
 
-## 6. Running, autostart and replacing Caelestia
+## 6. Running and autostart
 
 ### Run now
 
@@ -410,9 +401,9 @@ in the error colour (unless reduced motion).
 qs -c custom-bar --no-color
 ```
 
-Other Quickshell configs (e.g. `qs -c caelestia`) are separate processes; the
-tooling only ever stops `custom-bar` (`shellctl stop` runs
-`qs kill -c custom-bar`), and `-n` prevents duplicate `custom-bar` instances.
+Other Quickshell configurations are separate processes; the tooling only ever
+stops `custom-bar` (`shellctl stop` runs `qs kill -c custom-bar`), and `-n`
+prevents duplicate `custom-bar` instances.
 
 ### Automatic start on Hyprland login
 
@@ -434,15 +425,15 @@ tooling only ever stops `custom-bar` (`shellctl stop` runs
   end
   -- <<< custom-bar autostart <<<
   ```
-- Any active Caelestia autostart line
-  (`hl.exec_cmd("qs -c caelestia ...")`) is commented out and prefixed with
-  `-- [custom-bar] disabled Caelestia autostart:`.
 - The updated file is validated with `Hyprland --verify-config` before writing,
   a timestamped backup `hyprland.lua.bak-custom-bar-*` is created, and
   `hyprctl reload` is run.
 
-To undo just the autostart, remove the managed block (or restore the backup),
-comment the Caelestia line back in, and run `hyprctl reload`.
+If another bar or shell is already configured to autostart in `hyprland.lua`,
+disable that autostart line yourself so only one bar starts on login.
+
+To undo just the autostart, remove the managed block (or restore the backup)
+and run `hyprctl reload`.
 
 For a classic `~/.config/hypr/hyprland.conf` setup (not Lua), `install.sh`
 adds a managed `exec-once = qs -c custom-bar -n -d` block instead.
@@ -458,20 +449,18 @@ qs -c custom-bar ipc call shell ping
 ~/.config/quickshell/custom-bar/shellctl status
 ```
 
-### Replacing Caelestia on an existing system
+### Optional desktop keybindings
 
-1. Install and configure custom-bar (quick start above); verify it works.
-2. Run `shellctl autostart` (or `./install.sh`) so `hyprland.lua` launches
-   `qs -c custom-bar -n -d`.
-3. Stop the old shell: `qs kill -c caelestia`.
-4. Optionally replace Caelestia-specific keybindings in `hyprland.lua`, e.g.
-   - Lock: `hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))`
-   - Power/session key: `hl.bind("XF86PowerOff", hl.dsp.exec_cmd("qs -c custom-bar ipc call shell toggleSession"))`
-   - Remove any `wallpaper-watch`/Caelestia wallpaper autostart; custom-bar
-     manages its own wallpaper and Pywal itself.
+Example bindings in `~/.config/hypr/hyprland.lua` that pair well with the bar:
 
-Caelestia packages and configuration (`~/.config/caelestia`,
-`~/.config/quickshell/caelestia`) are left untouched.
+```lua
+-- Lock screen
+hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+-- Open/close the session drawer
+hl.bind("XF86PowerOff", hl.dsp.exec_cmd("qs -c custom-bar ipc call shell toggleSession"))
+-- Open/close the clipboard history popup
+hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clipboard"))
+```
 
 ### Reload / restart
 
@@ -482,12 +471,12 @@ Caelestia packages and configuration (`~/.config/caelestia`,
 | Restart fresh | `shellctl stop && shellctl start` |
 | View logs | run `qs -c custom-bar --no-color` in a terminal, or `qs log` |
 
-### Return to Caelestia / previous setup
+### Uninstall / return to previous setup
 
 1. Stop only this shell: `shellctl stop`.
 2. Remove the custom-bar autostart block from `~/.config/hypr/hyprland.lua`
-   (or restore `hyprland.lua.bak-custom-bar-*` / uncomment the disabled
-   Caelestia line), and restore any keybindings you changed.
+   (or restore `hyprland.lua.bak-custom-bar-*`), and restore any keybindings
+   you changed.
 3. Optional cleanup of managed integration:
    - remove the block between
      `-- >>> custom-bar managed include (do not edit) >>>` and
@@ -495,13 +484,10 @@ Caelestia packages and configuration (`~/.config/caelestia`,
    - delete `~/.config/hypr/custom-bar/`;
    - optionally delete `~/.config/quickshell/custom-bar/`,
      `~/.local/state/custom-bar/`, `~/.cache/custom-bar/`.
-4. Run `hyprctl reload`, then start Caelestia again (`qs -c caelestia -n -d` or
-   re-login).
+4. Run `hyprctl reload` (and re-enable any other bar/shell autostart line if
+   desired).
 5. If you used the selector, your wallpaper/palette remain whatever was last
    applied; set your preferred wallpaper with your previous tool and Pywal.
-
-Waybar and Caelestia packages/configs are never modified or removed by
-custom-bar.
 
 ---
 
@@ -722,15 +708,15 @@ custom-bar.
   the menu; outside click, Escape, or clicking the same icon again closes it;
   clicking another tray icon while a menu is open switches directly to that
   item's menu. clipvault's "Open clipboard" entry opens the custom-bar
-  clipboard popup instead of the unavailable Caelestia UI. Verified with real
-  SNI apps (Steam menu with separators/items and clipvault menu including a
-  submenu) and the tooltip was verified on hover.
+  clipboard popup directly. Verified with real SNI apps (Steam menu with
+  separators/items and clipvault menu including a submenu) and the tooltip was
+  verified on hover.
 
 ### Clipboard history (SUPER+X / clipvault)
 - `services/Clipvault.qml` talks to the user's `clipvault` CLI
   (`clipvault list --json --limit 200`, `clipvault copy <id>`), so the
-  clipboard-history popup no longer depends on the Caelestia shell integration
-  (`clipvault open` targets Caelestia and fails when Caelestia is stopped).
+  clipboard-history popup works standalone without depending on any specific
+  desktop-shell integration.
 - `ClipboardWindow` is a centered modal overlay (same visual language as the
   wallpaper selector): header with clipboard icon, item count, live search
   field (filters text/image items locally by preview, kind, MIME, image
@@ -747,8 +733,8 @@ custom-bar.
   ```lua
   hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clipboard"))
   ```
-  Replace any old `SUPER + X` bind (`clipvault open`, which targeted the
-  Caelestia UI) with this command to use the standalone popup.
+  Bind `SUPER + X` to this command (replacing any older clipboard bind as
+  needed) to use the standalone popup.
 
 ### System monitor (center popout)
 - Center button in the bar (pulse/activity vector icon, `hue4`); clicking it
@@ -873,8 +859,8 @@ Pywal also regenerates its normal template outputs on every run (e.g.
 `colors.lua` read by `hyprland.lua` via `wal` templates), so terminal/application
 colours follow the same palette. The pipeline reloads Hyprland right after Pywal,
 so window borders follow the wallpaper live instead of keeping the palette from
-the last Hyprland startup/manual reload. `custom-bar` never invokes Caelestia or
-Matugen.
+the last Hyprland startup/manual reload. `custom-bar` only invokes `awww` and
+`Pywal` for wallpapers and colours.
 
 ### Palette mapping (`services/Colors.qml`)
 Source: `~/.cache/wal/colors.json` only (missing/partial files keep the last
@@ -1101,7 +1087,7 @@ ddcutil -d 1 setvcp 10 50           # manual test
   (`awww` + `wal -n` + live palette refresh), setup wizard folder chooser and
   shortcut conflict detection with safe `config.lua`/`hyprland.lua` updates,
   system monitor live CPU/GPU/RAM/storage/temperature readings, and Hyprland
-  autostart replacement of an active Caelestia line.
+  autostart block creation/idempotency while preserving existing config lines.
 - Hardware-dependent services degrade gracefully: unavailable brightness,
   absent Bluetooth adapter, disconnected Wi-Fi, or a missing `nvidia-smi` show
   clear states/messages instead of fake controls.
