@@ -163,6 +163,13 @@ PopoutPanel {
                     onClicked: {
                         if (rowWrap.modelData.hasChildren) {
                             root.pushMenu(rowWrap.modelData);
+                        } else if (rowWrap.modelData.text === "Open clipboard"
+                                   && Ui.trayMenuOwner.indexOf("clipvault") === 0) {
+                            // clipvault's own `open` targets Caelestia; use the
+                            // built-in custom-bar clipboard popup instead.
+                            const scr = Ui.anchorScreen;
+                            Ui.closePopout();
+                            Ui.openClipboard(scr);
                         } else {
                             rowWrap.modelData.triggered();
                             Ui.closePopout();

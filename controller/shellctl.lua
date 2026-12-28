@@ -175,6 +175,7 @@ WALLPAPER / PYWAL
   wallpaper PATH [--json]       Apply wallpaper: awww + pywal -n + live palette refresh
   wallpaper-restore [--json]    Restore last selected wallpaper with awww
   toggle-wallpaper              Toggle the wallpaper selector via Quickshell IPC
+  toggle-clipboard              Toggle the clipboard history popup (SUPER+X) via IPC
   prune-thumbs                  Delete cached thumbnails
 
 EXAMPLES
@@ -656,6 +657,25 @@ commands["toggle-wallpaper"] = function(a)
         print("Wallpaper selector toggled.")
     else
         die("Could not open the wallpaper selector: " .. (r.text ~= "" and r.text or "shell is not running"), 1)
+    end
+end
+
+commands["toggle-clipboard"] = function(a)
+    local r = ipc_call("clipboard", "toggle")
+    if not r.ok then
+        if start_shell(false) then
+            util.sleep(0.3)
+            r = ipc_call("clipboard", "toggle")
+        end
+    end
+    if a.json then
+        emit_json({ ok = r.ok, output = r.text })
+        os.exit(r.ok and 0 or 1)
+    end
+    if r.ok then
+        print("Clipboard history toggled.")
+    else
+        die("Could not open the clipboard popup: " .. (r.text ~= "" and r.text or "shell is not running"), 1)
     end
 end
 

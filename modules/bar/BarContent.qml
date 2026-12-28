@@ -53,21 +53,6 @@ Item {
                 Ui.clockButtonHover(inside, a.x, a.y, root.screen.name);
             }
         }
-
-        // System tray (StatusNotifierItem) icons. Hidden automatically when
-        // there are no tray items.
-        Repeater {
-            model: Tray.items
-
-            delegate: TrayButton {
-                required property var modelData
-                item: modelData
-                barHost: root.barHost
-                screenName: root.screen.name
-                width: root.vertical ? root.btnW : 38
-                height: 38
-            }
-        }
     }
 
     Flow {
@@ -209,5 +194,29 @@ Item {
         tone: Colors.hue4
         active: root.popHere && Ui.activePopout === "system"
         onClicked: root.pop("system", sysBtn)
+    }
+
+    // System tray (StatusNotifierItem) icons, placed just below the center
+    // dashboard button in vertical bars (to its right in horizontal bars).
+    Flow {
+        id: trayFlow
+        visible: Tray.count > 0
+        flow: root.vertical ? Flow.TopToBottom : Flow.LeftToRight
+        spacing: 3
+        x: root.vertical ? (root.width - width) / 2 : sysBtn.x + sysBtn.width + 12
+        y: root.vertical ? sysBtn.y + sysBtn.height + 12 : (root.height - height) / 2
+
+        Repeater {
+            model: Tray.items
+
+            delegate: TrayButton {
+                required property var modelData
+                item: modelData
+                barHost: root.barHost
+                screenName: root.screen.name
+                width: root.vertical ? root.btnW : 38
+                height: 38
+            }
+        }
     }
 }

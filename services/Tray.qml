@@ -42,4 +42,11 @@ Singleton {
         if (!item) return "Tray item";
         return item.title || item.tooltipTitle || item.id || "Tray item";
     }
+
+    function itemDescription(item): string {
+        if (!item) return "";
+        const t = root.itemLabel(item);
+        const d = item.tooltipDescription || "";
+        return d === t ? "" : d;
+    }
 }

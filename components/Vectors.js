@@ -49,6 +49,9 @@ var KEYBOARD_KEYS = [
 
 // System monitor icon set.
 var TRAY = "M3.5 4.5 H20.5 M4.8 5 V18 A2 2 0 0 0 6.8 20 H17.2 A2 2 0 0 0 19.2 18 V5 M3.8 13 H8.2 L9.6 15.4 H14.4 L15.8 13 H20.2";
+var CLIPBOARD_BODY = "M8.8 4.8 H6.8 A1.8 1.8 0 0 0 5 6.6 V18.2 A1.8 1.8 0 0 0 6.8 20 H17.2 A1.8 1.8 0 0 0 19 18.2 V6.6 A1.8 1.8 0 0 0 17.2 4.8 H15.2";
+var CLIPBOARD_CLIP = "M9 4.2 H15 A1 1 0 0 1 16 5.2 V6.8 A1 1 0 0 1 15 7.8 H9 A1 1 0 0 1 8 6.8 V5.2 A1 1 0 0 1 9 4.2 Z";
+var CLIPBOARD_LINES = ["M8.5 11.4 H15.5", "M8.5 15.2 H13.5"];
 var ACTIVITY = "M2.6 12 H6.2 L8.9 6.4 L12.7 17.6 L15.4 12 H21.4";
 var CHIP_BODY = "M6.8 6.8 H17.2 A1.6 1.6 0 0 1 18.8 8.4 V15.6 A1.6 1.6 0 0 1 17.2 17.2 H6.8 A1.6 1.6 0 0 1 5.2 15.6 V8.4 A1.6 1.6 0 0 1 6.8 6.8 Z";
 var CHIP_CORE = "M9.4 9.4 H14.6 V14.6 H9.4 Z";
@@ -125,6 +128,9 @@ function spec(name) {
         return [stroke(ACTIVITY, 2.0)];
     case "tray":
         return [stroke(TRAY, 1.8)];
+    case "clipboard":
+        return [stroke(CLIPBOARD_BODY, 1.8), stroke(CLIPBOARD_CLIP, 1.8)]
+            .concat(CLIPBOARD_LINES.map(function (d) { return stroke(d, 1.8); }));
     case "cpu":
         return [stroke(CHIP_BODY, 1.8), stroke(CHIP_CORE, 1.8)]
             .concat(CHIP_PINS.map(function (d) { return stroke(d, 1.8); }));

@@ -36,10 +36,20 @@ Singleton {
     property string wallpaperScreen: ""
     property bool setupOpen: false
     property string setupScreen: ""
+    property bool clipboardOpen: false
+    property string clipboardScreen: ""
     property bool _startupChecked: false
 
+    // System tray hover tooltip.
+    property bool trayTooltipVisible: false
+    property string trayTooltipTitle: ""
+    property string trayTooltipDescription: ""
+    property real trayTooltipAnchorX: 0
+    property real trayTooltipAnchorY: 0
+    property string trayTooltipScreen: ""
+
     readonly property bool anyPopout: activePopout !== ""
-    readonly property bool modalOpen: sessionOpen || wallpaperOpen || setupOpen
+    readonly property bool modalOpen: sessionOpen || wallpaperOpen || setupOpen || clipboardOpen
 
     property string _hoveredButtonName: ""
     property string _hoveredPanelName: ""
@@ -52,8 +62,25 @@ Singleton {
 
     // ---- regular popouts ---------------------------------------------------
 
+    function showTrayTooltip(title: string, description: string, ax: real, ay: real, screenName: string): void {
+        if (root.modalOpen || title === "") return;
+        root.trayTooltipTitle = title;
+        root.trayTooltipDescription = description || "";
+        root.trayTooltipAnchorX = ax;
+        root.trayTooltipAnchorY = ay;
+        root.trayTooltipScreen = screenName;
+        root.trayTooltipVisible = true;
+    }
+
+    function hideTrayTooltip(screenName): void {
+        if (screenName === undefined || screenName === null || screenName === ""
+            || root.trayTooltipScreen === screenName)
+            root.trayTooltipVisible = false;
+    }
+
     function openPopout(name: string, ax: real, ay: real, screenName: string, pinned: bool): void {
         if (root.modalOpen) return;
+        root.hideTrayTooltip("");
         hoverOpenTimer.stop();
         hoverCloseTimer.stop();
         root.anchorX = ax;
@@ -120,6 +147,7 @@ Singleton {
     function openTrayMenu(item, ax: real, ay: real, screenName: string): void {
         if (root.modalOpen) return;
         if (!item || !item.hasMenu || !item.menu) return;
+        root.hideTrayTooltip("");
         const owner = String(item.id || item.title || "") + "|" + String(item.title || "");
         if (root.activePopout === "tray" && root.trayMenuOwner === owner) {
             root.closePopout();
@@ -220,6 +248,8 @@ Singleton {
         root.closePopout();
         root.wallpaperOpen = false;
         root.setupOpen = false;
+        root.clipboardOpen = false;
+        root.hideTrayTooltip("");
         root.anchorScreen = screenName;
         root.sessionScreen = screenName;
         root.sessionPulling = false;
@@ -244,6 +274,8 @@ Singleton {
         root.closePopout();
         root.wallpaperOpen = false;
         root.setupOpen = false;
+        root.clipboardOpen = false;
+        root.hideTrayTooltip("");
         root.anchorScreen = screenName;
         root.sessionScreen = screenName;
         root.sessionPulling = true;
@@ -274,6 +306,8 @@ Singleton {
         root.closePopout();
         root.sessionOpen = false;
         root.setupOpen = false;
+        root.clipboardOpen = false;
+        root.hideTrayTooltip("");
         root.wallpaperScreen = screenName;
         root.wallpaperOpen = true;
     }
@@ -287,12 +321,35 @@ Singleton {
         root.wallpaperOpen = false;
     }
 
+    // ---- clipboard history (SUPER+X / clipvault) ---------------------------
+
+    function openClipboard(screenName: string): void {
+        root.closePopout();
+        root.sessionOpen = false;
+        root.wallpaperOpen = false;
+        root.setupOpen = false;
+        root.hideTrayTooltip("");
+        root.clipboardScreen = screenName;
+        root.clipboardOpen = true;
+    }
+
+    function toggleClipboard(screenName: string): void {
+        if (root.clipboardOpen) root.closeClipboard();
+        else root.openClipboard(screenName);
+    }
+
+    function closeClipboard(): void {
+        root.clipboardOpen = false;
+    }
+
     // ---- setup wizard ------------------------------------------------------
 
     function openSetup(screenName: string): void {
         root.closePopout();
         root.sessionOpen = false;
         root.wallpaperOpen = false;
+        root.clipboardOpen = false;
+        root.hideTrayTooltip("");
         root.setupScreen = screenName;
         root.setupOpen = true;
     }
@@ -305,6 +362,9 @@ Singleton {
         root.closePopout();
         root.closeSession();
         root.closeWallpaper();
+        root.closeClipboard();
+        root.closeSetup();
+        root.hideTrayTooltip("");
     }
 
     function defaultScreenName(): string {

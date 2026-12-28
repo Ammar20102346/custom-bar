@@ -29,8 +29,23 @@ BarButton {
 
     function openTrayMenu(): void {
         if (!root.item || !root.item.hasMenu || !root.item.menu || !root.barHost) return;
+        Ui.hideTrayTooltip("");
         const a = root.barHost.anchorFor(root);
         Ui.openTrayMenu(root.item, a.x, a.y, root.screenName);
+    }
+
+    function showHoverTooltip(): void {
+        if (!root.item || !root.barHost || Ui.modalOpen) return;
+        const a = root.barHost.anchorFor(root);
+        Ui.showTrayTooltip(Tray.itemLabel(root.item), Tray.itemDescription(root.item), a.x, a.y, root.screenName);
+    }
+
+    onHoverChanged: inside => {
+        if (inside) root.showHoverTooltip();
+        else Ui.hideTrayTooltip(root.screenName);
+    }
+    onVisibleChanged: {
+        if (!root.visible) Ui.hideTrayTooltip(root.screenName);
     }
 
     IconImage {
@@ -64,8 +79,14 @@ BarButton {
 
     onClicked: {
         if (!root.item) return;
-        if (root.item.onlyMenu && root.item.hasMenu) root.openTrayMenu();
-        else root.item.activate();
+        Ui.hideTrayTooltip("");
+        if (String(root.item.id || "").toLowerCase() === "clipvault") {
+            Ui.toggleClipboard(root.screenName);
+        } else if (root.item.hasMenu) {
+            root.openTrayMenu();
+        } else {
+            root.item.activate();
+        }
     }
     onRightClicked: {
         if (!root.item) return;

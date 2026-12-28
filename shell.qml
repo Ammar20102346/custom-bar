@@ -42,11 +42,19 @@ ShellRoot {
                 targetScreen: screenScope.modelData
             }
 
+            TrayTooltipWindow {
+                targetScreen: screenScope.modelData
+            }
+
             SetupWizard {
                 targetScreen: screenScope.modelData
             }
 
             WallpaperSelector {
+                targetScreen: screenScope.modelData
+            }
+
+            ClipboardWindow {
                 targetScreen: screenScope.modelData
             }
         }
@@ -86,6 +94,20 @@ ShellRoot {
         }
         function closeAll(): void {
             Ui.closeAll();
+        }
+    }
+
+    IpcHandler {
+        target: "clipboard"
+
+        function toggle(): void {
+            Ui.toggleClipboard(Ui.defaultScreenName());
+        }
+        function open(): void {
+            Ui.openClipboard(Ui.defaultScreenName());
+        }
+        function close(): void {
+            Ui.closeClipboard();
         }
     }
 

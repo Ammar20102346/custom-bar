@@ -156,13 +156,15 @@ config.lua ──(shellctl check/build)──► ~/.local/state/custom-bar/runti
 │   ├── Keyboard.qml           Hyprland keyboard layouts/labels
 │   ├── Tray.qml               SystemTray/SNI items + tray icon URL resolver
 │   ├── SystemStats.qml        live CPU/RAM/GPU/disk/temperature polling
+│   ├── Clipvault.qml          clipboard history backend (clipvault CLI)
 │   ├── Wallpapers.qml         selector backend
 │   └── Session.qml            restart/shutdown/logout commands
 ├── components/                shared QML primitives, custom vector icons (AppIcon/Vectors.js),
 │                              DirectionalShadow, Hijri.js
 ├── modules/
 │   ├── bar/                   BarHost, BarContent, Workspaces, ClockButton, TrayButton
-│   ├── popouts/               PopoutWindow + Volume/Brightness/Bluetooth/Network/Language/Clock/System/TrayMenu
+│   ├── popouts/               PopoutWindow + Volume/Brightness/Bluetooth/Network/Language/Clock/System/TrayMenu,
+│   │                          TrayTooltipWindow, ClipboardWindow
 │   ├── session/               compact SessionDrawer (side handle + interactive pull)
 │   ├── wallpaper/             WallpaperSelector + tiles
 │   └── setup/                 SetupWizard (folder chooser + shortcut recorder)
@@ -202,6 +204,7 @@ when an optional tool is missing.
 | Network | running `NetworkManager.service`; `nmcli` for IP display | native Quickshell Networking (NetworkManager D-Bus) |
 | Fonts | a Nerd Font (tested `JetBrainsMono Nerd Font`), `Noto Sans`, `Noto Sans Arabic` + other Noto fonts (CJK, emoji, …) | fallback handled by fontconfig/Qt |
 | Misc | `hyprctl`, `bash`/`sh`, `find`, `readlink`, `stat` (coreutils/findutils) | |
+| Clipboard (optional) | `clipvault` CLI + daemon (`clipvault list/copy`) | powers the SUPER+X clipboard-history popup; shows a clear error if missing |
 
 Hijri conversion needs **no extra package** (see section 11).
 
@@ -284,6 +287,7 @@ cd ~/.config/quickshell/custom-bar
 | `wallpaper PATH [--json]` | Apply wallpaper: awww → `wal -n` → verify palette → save state → refresh shell live. |
 | `wallpaper-restore [--json]` | Restore the last selected wallpaper with awww (and regenerate palette only if missing). |
 | `toggle-wallpaper` | Toggle the selector via Quickshell IPC (`qs -c custom-bar ipc call wallpaper toggle`); starts the shell if it is not running. |
+| `toggle-clipboard` | Toggle the clipboard-history popup via Quickshell IPC (`qs -c custom-bar ipc call clipboard toggle`); starts the shell if it is not running. |
 | `prune-thumbs` | Delete the thumbnail cache. |
 | `version` | Print version. |
 
@@ -301,6 +305,7 @@ Quickshell IPC targets exposed by the shell:
 - `shell`: `ping`, `reload`, `hardReload`, `refreshPalette`, `openSetup`,
   `closeSetup`, `openSession`, `closeSession`, `toggleSession`, `closeAll`
 - `wallpaper`: `toggle`, `open`, `close`
+- `clipboard`: `toggle`, `open`, `close`
 
 `qs -c custom-bar ipc call wallpaper toggle` is what the Hyprland shortcut runs
 (indirectly through `shellctl toggle-wallpaper`, which can start the shell if
@@ -518,11 +523,12 @@ custom-bar.
   it, while the gradient shadow simply overlays the desktop edge and never
   reserves layout space (Hyprland's monitor `reserved` area reflects this).
   With `bar.auto_hide = true` the bar floats without reserving space.
-- Upper section: workspaces + compact clock + **system tray icons**
-  (StatusNotifierItem apps, shown automatically when any exist). **Center:** a
-  system-monitor button (pulse icon, `hue4`) that opens the large live hardware
-  dashboard. Lower section: volume, brightness, Bluetooth, network, keyboard
-  layout badge, power.
+- Upper section: workspaces + compact clock. **Center:** a system-monitor
+  button (pulse icon, `hue4`) that opens the large live hardware dashboard,
+  with **system tray icons** (StatusNotifierItem apps, shown automatically when
+  any exist) directly below it in vertical bars (to its right in horizontal
+  bars). Lower section: volume, brightness, Bluetooth, network, keyboard layout
+  badge, power.
 - **Custom vector icons**: bar and popout icons are hand-authored vector
   shapes (`components/AppIcon.qml` + `components/Vectors.js`: speaker with
   waves, sun, Bluetooth rune, Wi-Fi arcs + dot, Ethernet port, power, restart,
@@ -685,18 +691,25 @@ custom-bar.
 ### System tray (StatusNotifierItem)
 - Uses Quickshell's native `SystemTray` service (`Quickshell.Services.SystemTray`)
   to receive StatusNotifierItem apps — no external tray daemon or wrapper.
-- Tray buttons live in the upper flow after the clock (top-to-bottom in vertical
-  bars, left-to-right in horizontal bars) and disappear automatically when no
-  tray items are registered. Icons are rendered at bar icon size with
-  `IconImage` (original app colours, no tinting), with a vector fallback icon
-  and an attention dot when an item requests attention (`NeedsAttention`).
+- Tray buttons are placed **directly below the center system-monitor button**
+  in vertical bars (to the right of it in horizontal bars) and disappear
+  automatically when no tray items are registered. Icons render at bar icon
+  size with `IconImage` (original app colours, no tinting), with a vector
+  fallback icon and an attention dot when an item requests attention
+  (`NeedsAttention`).
 - `services/Tray.qml` resolves all SNI icon forms: theme icon names, file
   paths/URLs, blurred `image://qspixmap/...` URLs, and `name?path=...` entries
   (including Steam's `steam_tray_mono?path=...`).
+- **Hover tooltip:** hovering a tray icon shows a small click-through label
+  (`TrayTooltipWindow`, regular popout styling) next to the bar with the app
+  title and its tooltip description if present, clamped to the screen on every
+  bar edge; it hides when the pointer leaves or a popup opens.
 - Interaction per icon:
-  - **Left click:** `activate()`; if the item is `onlyMenu` (no primary action)
-    it opens the context menu instead.
-  - **Right click:** opens the item's DBusMenu when present, otherwise
+  - **Left click:** opens the item's DBusMenu context menu when available
+    (primary action — no need to right-click); for `clipvault` it opens the
+    custom-bar clipboard-history popup directly; items without a menu call
+    `activate()`.
+  - **Right click:** opens the DBusMenu when present, otherwise
     `secondaryActivate()`.
   - **Middle click:** `secondaryActivate()`.
   - **Mouse wheel:** forwarded to the item (`scroll(delta)`), e.g. volume
@@ -706,10 +719,36 @@ custom-bar.
   all four bar edges), with palette-styled hover rows, separators, disabled
   entries, check/radio state marks, submenu chevrons and nested submenu
   navigation with a Back row. Clicking an entry calls `triggered()` and closes
-  the menu; outside click, Escape, or right-clicking the same icon closes it;
+  the menu; outside click, Escape, or clicking the same icon again closes it;
   clicking another tray icon while a menu is open switches directly to that
-  item's menu. Verified with real SNI apps (Steam menu with separators/items and
-  clipvault menu including a submenu).
+  item's menu. clipvault's "Open clipboard" entry opens the custom-bar
+  clipboard popup instead of the unavailable Caelestia UI. Verified with real
+  SNI apps (Steam menu with separators/items and clipvault menu including a
+  submenu) and the tooltip was verified on hover.
+
+### Clipboard history (SUPER+X / clipvault)
+- `services/Clipvault.qml` talks to the user's `clipvault` CLI
+  (`clipvault list --json --limit 200`, `clipvault copy <id>`), so the
+  clipboard-history popup no longer depends on the Caelestia shell integration
+  (`clipvault open` targets Caelestia and fails when Caelestia is stopped).
+- `ClipboardWindow` is a centered modal overlay (same visual language as the
+  wallpaper selector): header with clipboard icon, item count, live search
+  field (filters text/image items locally by preview, kind, MIME, image
+  dimensions and `#id`), refresh button, close button, scrollable list with
+  image thumbnails or clipboard icon, title/preview, size + relative time + use
+  count, and selected/hover states.
+- Keyboard/mouse: search has focus on open (typing filters); `↓` moves into the
+  list; `↑`/`↓` navigate; `Enter` copies the highlighted item; clicking a row
+  copies it; `Esc` clears a non-empty search then closes; outside click closes.
+  On successful `clipvault copy` the popup closes; errors (daemon unavailable,
+  copy failure) are shown inline.
+- Open with `shellctl toggle-clipboard`, `qs -c custom-bar ipc call clipboard
+  toggle`, the clipvault tray icon's left click, or a Hyprland binding such as:
+  ```lua
+  hl.bind("SUPER + X", hl.dsp.exec_cmd("'/path/to/custom-bar/shellctl' toggle-clipboard"))
+  ```
+  Replace any old `SUPER + X` bind (`clipvault open`, which targeted the
+  Caelestia UI) with this command to use the standalone popup.
 
 ### System monitor (center popout)
 - Center button in the bar (pulse/activity vector icon, `hue4`); clicking it
@@ -1067,10 +1106,16 @@ ddcutil -d 1 setvcp 10 50           # manual test
   absent Bluetooth adapter, disconnected Wi-Fi, or a missing `nvidia-smi` show
   clear states/messages instead of fake controls.
 - The system tray was verified with live StatusNotifierItem apps registered on
-  the session bus (Steam and clipvault): icons rendered in the bar, hovering
-  highlighted them, DBusMenu context menus opened in the anchored popout
-  (including item lists, separators and submenu entries), and Escape/outside
-  click closed them.
+  the session bus (Steam and clipvault): icons rendered below the center
+  system-monitor button, hovering highlighted them and showed the hover
+  tooltip, DBusMenu context menus opened on the anchored popout (including item
+  lists, separators and submenu entries), and Escape/outside click closed them.
+- The clipboard-history popup was verified in a nested Hyprland session with
+  the real clipvault daemon: list loaded with image thumbnails and text
+  previews, local search filtered Arabic/English text and `#id`, Escape cleared
+  search then closed the modal, Enter copied the selected item via `clipvault
+  copy` and closed the popup, and `shellctl toggle-clipboard` / the `clipboard`
+  IPC target toggled it.
 - Sandbox tests use isolated `XDG_CONFIG_HOME`/`XDG_STATE_HOME`/`XDG_CACHE_HOME`
   and a nested compositor where needed; they never touch the user's real
   wallpaper/Pywal palette.
