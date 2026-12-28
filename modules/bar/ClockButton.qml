@@ -12,9 +12,19 @@ BarButton {
     property bool vertical: true
 
     readonly property date now: clock.date
-    readonly property string timeText: Qt.formatTime(clock.date, Config.clock.show_seconds
-        ? (Config.clock.hour_12 ? "h:mm:ss" : "HH:mm:ss")
-        : (Config.clock.hour_12 ? "h:mm" : "HH:mm"))
+    readonly property string timeText: {
+        const d = clock.date;
+        const h = d.getHours();
+        const m = d.getMinutes();
+        const s = d.getSeconds();
+        const mm = (m < 10 ? "0" : "") + m;
+        const secs = Config.clock.show_seconds ? ":" + (s < 10 ? "0" : "") + s : "";
+        if (Config.clock.hour_12) {
+            const h12 = (h % 12) === 0 ? 12 : (h % 12);
+            return h12 + ":" + mm + secs;
+        }
+        return (h < 10 ? "0" : "") + h + ":" + mm + secs;
+    }
     readonly property string ampm: clock.date.getHours() < 12 ? "AM" : "PM"
 
     implicitWidth: vertical ? 40 : (timeRow.implicitWidth + 22)
