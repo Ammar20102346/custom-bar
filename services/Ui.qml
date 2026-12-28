@@ -12,13 +12,21 @@ Singleton {
     id: root
 
     // Regular popout:
-    // "" | "clock" | "volume" | "brightness" | "bluetooth" | "network" | "language" | "system"
+    // "" | "clock" | "volume" | "brightness" | "bluetooth" | "network" | "language" | "system" | "tray"
     property string activePopout: ""
     property bool popoutPinned: false
     property real anchorX: 0
     property real anchorY: 0
     property string anchorScreen: ""
     property string anchorSide: "left"
+    property int openSerial: 0
+
+    // System tray DBusMenu context menu state.
+    property var trayMenuHandle: null
+    property string trayMenuKey: ""
+    property string trayMenuTitle: ""
+    property string trayMenuOwner: ""
+    property int _traySeq: 0
 
     property bool sessionOpen: false
     property string sessionScreen: ""
@@ -58,6 +66,7 @@ Singleton {
             root.activePopout = name;
             root.popoutOpened(name);
         }
+        root.openSerial++;
     }
 
     // Click on a regular module icon: toggle pinned state for that panel.
@@ -99,10 +108,28 @@ Singleton {
         root._hoveredButtonName = "";
         root._hoveredPanelName = "";
         root._pendingHoverName = "";
+        if (root.activePopout === "tray") root.trayMenuOwner = "";
         if (root.activePopout !== "") {
             root.activePopout = "";
             root.popoutPinned = false;
         }
+    }
+
+    // Open/switch a tray item DBusMenu in the regular popout window. Clicking
+    // the same tray menu icon again closes it.
+    function openTrayMenu(item, ax: real, ay: real, screenName: string): void {
+        if (root.modalOpen) return;
+        if (!item || !item.hasMenu || !item.menu) return;
+        const owner = String(item.id || item.title || "") + "|" + String(item.title || "");
+        if (root.activePopout === "tray" && root.trayMenuOwner === owner) {
+            root.closePopout();
+            return;
+        }
+        root.trayMenuHandle = item.menu;
+        root.trayMenuOwner = owner;
+        root.trayMenuTitle = item.title || item.tooltipTitle || item.id || "Menu";
+        root.trayMenuKey = owner + "#" + (++root._traySeq);
+        root.openPopout("tray", ax, ay, screenName, true);
     }
 
     // Hover on any regular bar module button (clock, volume, brightness,

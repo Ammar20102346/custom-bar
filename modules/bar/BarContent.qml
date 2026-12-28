@@ -53,6 +53,21 @@ Item {
                 Ui.clockButtonHover(inside, a.x, a.y, root.screen.name);
             }
         }
+
+        // System tray (StatusNotifierItem) icons. Hidden automatically when
+        // there are no tray items.
+        Repeater {
+            model: Tray.items
+
+            delegate: TrayButton {
+                required property var modelData
+                item: modelData
+                barHost: root.barHost
+                screenName: root.screen.name
+                width: root.vertical ? root.btnW : 38
+                height: 38
+            }
+        }
     }
 
     Flow {

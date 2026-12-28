@@ -17,6 +17,7 @@ Item {
 
     signal clicked()
     signal rightClicked()
+    signal middleClicked()
     signal wheeled(real deltaY)
     signal hoverChanged(bool inside)
 
@@ -56,11 +57,12 @@ Item {
         anchors.fill: parent
         enabled: root.interactive
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: event => {
             if (event.button === Qt.LeftButton) root.clicked();
             else if (event.button === Qt.RightButton) root.rightClicked();
+            else if (event.button === Qt.MiddleButton) root.middleClicked();
         }
         onWheel: wheel => root.wheeled(wheel.angleDelta.y)
         onContainsMouseChanged: root.hoverChanged(containsMouse)

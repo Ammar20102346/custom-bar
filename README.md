@@ -154,14 +154,15 @@ config.lua ──(shellctl check/build)──► ~/.local/state/custom-bar/runti
 │   ├── Bluetooth.qml          BlueZ via Quickshell (states + timeouts)
 │   ├── Net.qml                NetworkManager via Quickshell (+ IP lookup)
 │   ├── Keyboard.qml           Hyprland keyboard layouts/labels
+│   ├── Tray.qml               SystemTray/SNI items + tray icon URL resolver
 │   ├── SystemStats.qml        live CPU/RAM/GPU/disk/temperature polling
 │   ├── Wallpapers.qml         selector backend
 │   └── Session.qml            restart/shutdown/logout commands
 ├── components/                shared QML primitives, custom vector icons (AppIcon/Vectors.js),
 │                              DirectionalShadow, Hijri.js
 ├── modules/
-│   ├── bar/                   BarHost, BarContent, Workspaces, ClockButton
-│   ├── popouts/               PopoutWindow + Volume/Brightness/Bluetooth/Network/Language/Clock/System
+│   ├── bar/                   BarHost, BarContent, Workspaces, ClockButton, TrayButton
+│   ├── popouts/               PopoutWindow + Volume/Brightness/Bluetooth/Network/Language/Clock/System/TrayMenu
 │   ├── session/               compact SessionDrawer (side handle + interactive pull)
 │   ├── wallpaper/             WallpaperSelector + tiles
 │   └── setup/                 SetupWizard (folder chooser + shortcut recorder)
@@ -517,9 +518,11 @@ custom-bar.
   it, while the gradient shadow simply overlays the desktop edge and never
   reserves layout space (Hyprland's monitor `reserved` area reflects this).
   With `bar.auto_hide = true` the bar floats without reserving space.
-- Upper section: workspaces + compact clock. **Center:** a system-monitor button
-  (pulse icon, `hue4`) that opens the large live hardware dashboard. Lower
-  section: volume, brightness, Bluetooth, network, keyboard layout badge, power.
+- Upper section: workspaces + compact clock + **system tray icons**
+  (StatusNotifierItem apps, shown automatically when any exist). **Center:** a
+  system-monitor button (pulse icon, `hue4`) that opens the large live hardware
+  dashboard. Lower section: volume, brightness, Bluetooth, network, keyboard
+  layout badge, power.
 - **Custom vector icons**: bar and popout icons are hand-authored vector
   shapes (`components/AppIcon.qml` + `components/Vectors.js`: speaker with
   waves, sun, Bluetooth rune, Wi-Fi arcs + dot, Ethernet port, power, restart,
@@ -561,6 +564,11 @@ custom-bar.
 - **System monitor**: the center pulse button opens the large hardware
   dashboard on **click** (pinned); close it with outside click, the button
   again, or Escape.
+- **System tray menu**: right-click a tray icon (or left-click when the item is
+  menu-only) to open its DBusMenu in the same anchored popout window; submenu
+  entries push a Back row, clicking an entry triggers it and closes the menu,
+  and clicking outside / pressing Escape / right-clicking the same icon closes
+  it. Tray icons themselves do not open on hover.
 - Popouts open from the bar side into available space, aligned with the icon
   (arrow at the icon's centre line) and clamped to the screen (top/bottom or
   left/right). If the bar moves while a popout is open, it closes cleanly.
@@ -673,6 +681,35 @@ custom-bar.
   highlighted with the configured ±2 day adjustment, Hijri month names in
   Arabic for Arabic locales and English otherwise, calculation method and
   adjustment shown in the footer.
+
+### System tray (StatusNotifierItem)
+- Uses Quickshell's native `SystemTray` service (`Quickshell.Services.SystemTray`)
+  to receive StatusNotifierItem apps — no external tray daemon or wrapper.
+- Tray buttons live in the upper flow after the clock (top-to-bottom in vertical
+  bars, left-to-right in horizontal bars) and disappear automatically when no
+  tray items are registered. Icons are rendered at bar icon size with
+  `IconImage` (original app colours, no tinting), with a vector fallback icon
+  and an attention dot when an item requests attention (`NeedsAttention`).
+- `services/Tray.qml` resolves all SNI icon forms: theme icon names, file
+  paths/URLs, blurred `image://qspixmap/...` URLs, and `name?path=...` entries
+  (including Steam's `steam_tray_mono?path=...`).
+- Interaction per icon:
+  - **Left click:** `activate()`; if the item is `onlyMenu` (no primary action)
+    it opens the context menu instead.
+  - **Right click:** opens the item's DBusMenu when present, otherwise
+    `secondaryActivate()`.
+  - **Middle click:** `secondaryActivate()`.
+  - **Mouse wheel:** forwarded to the item (`scroll(delta)`), e.g. volume
+    control in tray applets.
+- Context menu (`TrayMenuPopout`): rendered in the regular anchored popout
+  window above the bar (arrow pointing at the tray icon, correct direction for
+  all four bar edges), with palette-styled hover rows, separators, disabled
+  entries, check/radio state marks, submenu chevrons and nested submenu
+  navigation with a Back row. Clicking an entry calls `triggered()` and closes
+  the menu; outside click, Escape, or right-clicking the same icon closes it;
+  clicking another tray icon while a menu is open switches directly to that
+  item's menu. Verified with real SNI apps (Steam menu with separators/items and
+  clipvault menu including a submenu).
 
 ### System monitor (center popout)
 - Center button in the bar (pulse/activity vector icon, `hue4`); clicking it
@@ -788,11 +825,17 @@ custom-bar.
 6. Call `qs -c custom-bar ipc call shell refreshPalette`; in addition the QML
    `Colors` service watches `colors.json`, so the palette updates live even
    without IPC. **No shell restart.**
+7. Run `hyprctl reload` (when a Hyprland session is available) so
+   `general:col.active_border` / `inactive_border` from `~/.cache/wal/colors.lua`
+   recolour the window borders immediately with the new palette.
 
 Pywal also regenerates its normal template outputs on every run (e.g.
 `~/.cache/wal/colors-kitty.conf` included by kitty and the user's custom
 `colors.lua` read by `hyprland.lua` via `wal` templates), so terminal/application
-colours follow the same palette. `custom-bar` never invokes Caelestia or Matugen.
+colours follow the same palette. The pipeline reloads Hyprland right after Pywal,
+so window borders follow the wallpaper live instead of keeping the palette from
+the last Hyprland startup/manual reload. `custom-bar` never invokes Caelestia or
+Matugen.
 
 ### Palette mapping (`services/Colors.qml`)
 Source: `~/.cache/wal/colors.json` only (missing/partial files keep the last
@@ -1023,6 +1066,11 @@ ddcutil -d 1 setvcp 10 50           # manual test
 - Hardware-dependent services degrade gracefully: unavailable brightness,
   absent Bluetooth adapter, disconnected Wi-Fi, or a missing `nvidia-smi` show
   clear states/messages instead of fake controls.
+- The system tray was verified with live StatusNotifierItem apps registered on
+  the session bus (Steam and clipvault): icons rendered in the bar, hovering
+  highlighted them, DBusMenu context menus opened in the anchored popout
+  (including item lists, separators and submenu entries), and Escape/outside
+  click closed them.
 - Sandbox tests use isolated `XDG_CONFIG_HOME`/`XDG_STATE_HOME`/`XDG_CACHE_HOME`
   and a nested compositor where needed; they never touch the user's real
   wallpaper/Pywal palette.

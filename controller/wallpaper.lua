@@ -295,6 +295,16 @@ end
 
 M.read_palette = read_palette
 
+-- Reload Hyprland so window borders pick up the new Pywal colours.lua template.
+-- Best-effort: harmless when hyprctl is unavailable or no Hyprland session runs.
+function M.reload_hyprland()
+    if not util.run_out("command -v hyprctl").ok then return false end
+    local sig = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+    if not sig or sig == "" then return false end
+    local r = util.run_argv_out({ "hyprctl", "reload" })
+    return r.ok
+end
+
 --- Run Pywal without touching the wallpaper (-n). Returns { ok, error }.
 function M.run_pywal(path, paths, opts)
     opts = opts or {}
@@ -406,6 +416,8 @@ function M.apply(path, paths, opts)
             local ipc = util.run_argv_out({ "qs", "-c", "custom-bar", "ipc", "call", "shell", "refreshPalette" })
             res.ipc = ipc.ok
         end
+        -- 5. Reload Hyprland so borders follow the new palette too.
+        res.hyprland = M.reload_hyprland()
     end)
     release_lock(paths)
     if not ok then
@@ -450,6 +462,7 @@ function M.restore(paths, opts)
             res.error = "Wallpaper restored, but palette regeneration failed: " .. tostring(pal.error)
             return res
         end
+        M.reload_hyprland()
         if not opts.no_ipc then
             util.run_argv_out({ "qs", "-c", "custom-bar", "ipc", "call", "shell", "refreshPalette" })
         end

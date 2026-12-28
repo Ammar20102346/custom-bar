@@ -613,6 +613,7 @@ commands["wallpaper"] = function(a)
         print("  awww:    ok (transition finished)")
         print("  pywal:   ok (wal -n, palette verified at " .. paths.wal_colors .. ")")
         print("  shell:   " .. (res.ipc and "palette refreshed live via IPC" or "IPC not needed (file watcher updates the shell)"))
+        print("  hyprland:" .. (res.hyprland and " reloaded (window borders use the new palette)" or " not reloaded (no active Hyprland session)"))
     else
         io.stderr:write("Wallpaper failed" .. (res.stage and (" at " .. res.stage) or "") .. ": " .. tostring(res.error) .. "\n")
         if res.palette_ok == false and res.awww then

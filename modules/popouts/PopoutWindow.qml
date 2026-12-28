@@ -148,6 +148,7 @@ PanelWindow {
         target: Ui
         function onActivePopoutChanged(): void { win.syncFromUi(); }
         function onAnchorScreenChanged(): void { win.syncFromUi(); }
+        function onOpenSerialChanged(): void { win.syncFromUi(); }
         function onPopoutPinnedChanged(): void {
             win.pinned = Ui.popoutPinned;
             if (win.displayActive && win.pinned && loader.item)
@@ -206,6 +207,7 @@ PanelWindow {
             : win.displayName === "language" ? languageComp
             : win.displayName === "clock" ? clockComp
             : win.displayName === "system" ? systemComp
+            : win.displayName === "tray" ? trayComp
             : null
 
         onLoaded: {
@@ -226,4 +228,5 @@ PanelWindow {
     Component { id: languageComp; LanguagePopout { panelWidth: 320; } }
     Component { id: clockComp; ClockPopout { panelWidth: 360; } }
     Component { id: systemComp; SystemPopout { panelWidth: 620; } }
+    Component { id: trayComp; TrayMenuPopout { panelWidth: 236; } }
 }
