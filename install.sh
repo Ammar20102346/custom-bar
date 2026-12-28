@@ -69,7 +69,11 @@ if [ "${#optional_missing[@]}" -gt 0 ]; then
 fi
 
 # ---- install files --------------------------------------------------------
-if [ "$SRC" != "$TARGET" ]; then
+TARGET_REAL="$TARGET"
+if [ -d "$TARGET" ]; then
+    TARGET_REAL="$(cd -- "$TARGET" && pwd -P)"
+fi
+if [ "$SRC" != "$TARGET_REAL" ]; then
     say "Installing custom-bar to $TARGET"
     mkdir -p "$TARGET"
     tar -C "$SRC" \
@@ -88,7 +92,7 @@ if [ "$SRC" != "$TARGET" ]; then
         say "Keeping existing $TARGET/config.lua"
     fi
 else
-    say "Source is already the install directory: $TARGET"
+    say "Source is already the install directory: $TARGET ($TARGET_REAL)"
 fi
 
 chmod +x "$TARGET/shellctl" "$TARGET/services/sysinfo.sh" "$TARGET/scripts/validate.sh"
